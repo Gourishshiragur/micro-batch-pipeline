@@ -1,0 +1,67 @@
+{
+  "name": "pl_micro_batch_ingest",
+  "properties": {
+    "description": "Triggered per landing-zone file drop. Runs the idempotent micro-batch Databricks notebook with ADF's native activity retry — the notebook itself is safe to re-trigger for the same batch_id without duplicating rows.",
+    "activities": [
+      {
+        "name": "Run_MicroBatch_Ingest_Notebook",
+        "type": "DatabricksNotebook",
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 3,
+          "retryIntervalInSeconds": 60,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookPath": "/Repos/production/micro-batch-pipeline/notebooks/01_micro_batch_ingest",
+          "baseParameters": {
+            "batch_id": {
+              "value": "@pipeline().parameters.batch_id",
+              "type": "Expression"
+            },
+            "landing_path": {
+              "value": "@pipeline().parameters.landing_path",
+              "type": "Expression"
+            },
+            "target_table_path": "/mnt/silver/telemetry/device_events",
+            "tracker_table_path": "/mnt/silver/_control/batch_tracker"
+          }
+        },
+        "linkedServiceName": {
+          "referenceName": "ls_databricks",
+          "type": "LinkedServiceReference"
+        }
+      },
+      {
+        "name": "On_Failure_Alert",
+        "type": "WebActivity",
+        "dependsOn": [
+          {
+            "activity": "Run_MicroBatch_Ingest_Notebook",
+            "dependencyConditions": ["Failed"]
+          }
+        ],
+        "typeProperties": {
+          "url": "@pipeline().parameters.alert_webhook_url",
+          "method": "POST",
+          "body": {
+            "pipeline": "pl_micro_batch_ingest",
+            "batch_id": "@pipeline().parameters.batch_id",
+            "run_id": "@pipeline().RunId",
+            "error": "@activity('Run_MicroBatch_Ingest_Notebook').Error.message"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "batch_id": { "type": "string" },
+      "landing_path": {
+        "type": "string",
+        "defaultValue": "/mnt/bronze/telemetry/landing"
+      },
+      "alert_webhook_url": { "type": "string" }
+    },
+    "annotations": ["micro-batch", "telemetry", "idempotent-ingest"]
+  }
+}

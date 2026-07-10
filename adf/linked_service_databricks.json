@@ -1,0 +1,18 @@
+{
+  "name": "ls_databricks",
+  "properties": {
+    "type": "AzureDatabricks",
+    "typeProperties": {
+      "domain": "https://<your-workspace>.azuredatabricks.net",
+      "accessToken": {
+        "type": "AzureKeyVaultSecret",
+        "store": {
+          "referenceName": "ls_keyvault",
+          "type": "LinkedServiceReference"
+        },
+        "secretName": "databricks-pat-token"
+      },
+      "existingClusterId": "<job-cluster-or-existing-cluster-id>"
+    }
+  }
+}
