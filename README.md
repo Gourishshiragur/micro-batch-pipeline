@@ -144,3 +144,13 @@ Python · PySpark · Delta Lake (`delta-spark`) · pytest
 
 ---
 *Companion project to [`mining-telemetry-pipeline`](https://github.com/Gourishshiragur/mining-telemetry-pipeline) — extends the same Bronze/Silver/Gold batch model with explicit retry-safety guarantees.*
+
+## Databricks Medallion notebook flow
+
+The original idempotent ingestion notebook remains unchanged. The repository also includes a complete, recruiter-friendly thin-notebook flow backed by reusable modules in `src/pipeline`:
+
+`01_generate_sample_data` → `02_bronze_ingestion` → `03_silver_processing` → `04_gold_aggregation` → `05_reconciliation`
+
+`06_pipeline_orchestrator` runs the processing stages in dependency order. The notebooks demonstrate Databricks orchestration, while correctness-critical transformations remain importable and testable as normal Python modules.
+
+> The `/mnt/...` paths are deployment examples for a mount-based workspace. For Unity Catalog, replace them with `/Volumes/<catalog>/<schema>/<volume>/...`. ADF assets are deployment templates and do not require a paid Azure subscription to review the code.
