@@ -27,11 +27,26 @@ def config(tmp_path):
     shutil.rmtree(tmp_path, ignore_errors=True)
 
 
-def _sample_df(spark, batch_id: str, n: int = 50):
+def _sample_df(
+    spark,
+    batch_id: str,
+    n: int = 50,
+    start_offset: int = 0,
+):
     rows = [
-        {"batch_id": batch_id, "device_id": f"device-{i % 10:03d}", "event_timestamp": f"2026-01-01T00:00:{i%60:02d}", "fuel_level": 50.0}
+        {
+            "batch_id": batch_id,
+            "device_id": f"device-{i % 10:03d}",
+            "event_timestamp": (
+                f"2026-01-01T00:"
+                f"{(i + start_offset) // 60:02d}:"
+                f"{(i + start_offset) % 60:02d}"
+            ),
+            "fuel_level": 50.0,
+        }
         for i in range(n)
     ]
+
     return spark.createDataFrame(rows)
 
 
@@ -73,8 +88,31 @@ def test_100_replay_retries_produce_zero_duplicates(spark, config):
 
 def test_different_batches_accumulate_correctly(spark, config):
     writer = IdempotentWriter(spark, config)
-    writer.write_batch(_sample_df(spark, "batch-a", n=30), "batch-a")
-    writer.write_batch(_sample_df(spark, "batch-b", n=40), "batch-b")
 
-    target = spark.read.format("delta").load(str(config.target_table_path))
+    writer.write_batch(
+        _sample_df(
+            spark,
+            "batch-a",
+            n=30,
+            start_offset=0,
+        ),
+        "batch-a",
+    )
+
+    writer.write_batch(
+        _sample_df(
+            spark,
+            "batch-b",
+            n=40,
+            start_offset=30,
+        ),
+        "batch-b",
+    )
+
+    target = (
+        spark.read
+        .format("delta")
+        .load(str(config.target_table_path))
+    )
+
     assert target.count() == 70

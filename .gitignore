@@ -8,3 +8,4 @@ data/
 spark-warehouse/
 metastore_db/
 derby.log
+second_run.log
