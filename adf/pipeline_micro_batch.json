@@ -14,7 +14,7 @@
           "secureInput": false
         },
         "typeProperties": {
-          "notebookPath": "/Repos/production/micro-batch-pipeline/notebooks/01_micro_batch_ingest",
+          "notebookPath": "/Repos/production/micro-batch-pipeline/notebooks/06_pipeline_orchestrator",
           "baseParameters": {
             "batch_id": {
               "value": "@pipeline().parameters.batch_id",
