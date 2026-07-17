@@ -20,9 +20,23 @@
 # COMMAND ----------
 
 dbutils.widgets.text("batch_id", "", "Batch ID")
-dbutils.widgets.text("landing_path", "/mnt/bronze/telemetry/landing", "Landing zone path")
-dbutils.widgets.text("target_table_path", "/mnt/silver/telemetry/device_events", "Target Delta table path")
-dbutils.widgets.text("tracker_table_path", "/mnt/silver/_control/batch_tracker", "Batch tracker table path")
+dbutils.widgets.text(
+    "landing_path",
+    "/Volumes/main/default/my_volume/landing",
+    "Landing Path"
+)
+
+dbutils.widgets.text(
+    "target_table_path",
+    "/Volumes/main/default/my_volume/silver",
+    "Silver Path"
+)
+
+dbutils.widgets.text(
+    "tracker_table_path",
+    "/Volumes/main/default/my_volume/control",
+    "Tracker Path"
+)
 
 batch_id = dbutils.widgets.get("batch_id")
 landing_path = dbutils.widgets.get("landing_path")
@@ -65,7 +79,13 @@ config.batch_tracker_path = Path("/dbfs" + tracker_table_path)
 
 # COMMAND ----------
 
-batch_df = spark.read.json(f"{landing_path}/batch_{batch_id}*.json")
+source1 = f"{landing_path}/{batch_id}"
+source2 = f"{landing_path}/batch_{batch_id}"
+
+try:
+    batch_df = spark.read.json(source1)
+except Exception:
+    batch_df = spark.read.json(source2)
 row_count = batch_df.count()
 print(f"batch_id={batch_id} landed_rows={row_count}")
 
