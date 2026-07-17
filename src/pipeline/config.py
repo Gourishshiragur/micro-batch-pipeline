@@ -31,5 +31,6 @@ class PipelineConfig:
         self.batch_tracker_path = self.base_path / "delta" / "batch_tracker"
         self.reconciliation_log_path = self.base_path / "logs" / "reconciliation.jsonl"
 
+       if not str(self.base_path).startswith("/Volumes"):
         for p in [self.landing_path, self.target_table_path.parent, self.reconciliation_log_path.parent]:
             p.mkdir(parents=True, exist_ok=True)
