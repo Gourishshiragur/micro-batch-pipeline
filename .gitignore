@@ -9,3 +9,7 @@ spark-warehouse/
 metastore_db/
 derby.log
 second_run.log
+venv/
+
+# Local virtual environments
+venv/

@@ -1,7 +1,7 @@
 {
   "name": "pl_micro_batch_ingest",
   "properties": {
-    "description": "Triggered per landing-zone file drop. Runs the idempotent micro-batch Databricks notebook with ADF's native activity retry — the notebook itself is safe to re-trigger for the same batch_id without duplicating rows.",
+    "description": "Triggered per landing-zone file drop. Runs the idempotent micro-batch Databricks notebook with ADF's native activity retry. The notebook is safe to re-trigger for the same batch_id without duplicating rows.",
     "activities": [
       {
         "name": "Run_MicroBatch_Ingest_Notebook",
@@ -20,12 +20,10 @@
               "value": "@pipeline().parameters.batch_id",
               "type": "Expression"
             },
-            "landing_path": {
-              "value": "@pipeline().parameters.landing_path",
+            "base_path": {
+              "value": "@pipeline().parameters.base_path",
               "type": "Expression"
-            },
-            "target_table_path": "/mnt/silver/telemetry/device_events",
-            "tracker_table_path": "/mnt/silver/_control/batch_tracker"
+            }
           }
         },
         "linkedServiceName": {
@@ -39,7 +37,9 @@
         "dependsOn": [
           {
             "activity": "Run_MicroBatch_Ingest_Notebook",
-            "dependencyConditions": ["Failed"]
+            "dependencyConditions": [
+              "Failed"
+            ]
           }
         ],
         "typeProperties": {
@@ -55,13 +55,21 @@
       }
     ],
     "parameters": {
-      "batch_id": { "type": "string" },
-      "landing_path": {
-        "type": "string",
-        "defaultValue": "/mnt/bronze/telemetry/landing"
+      "batch_id": {
+        "type": "string"
       },
-      "alert_webhook_url": { "type": "string" }
+      "base_path": {
+        "type": "string",
+        "defaultValue": "/Volumes/main/default/micro_batch"
+      },
+      "alert_webhook_url": {
+        "type": "string"
+      }
     },
-    "annotations": ["micro-batch", "telemetry", "idempotent-ingest"]
+    "annotations": [
+      "micro-batch",
+      "telemetry",
+      "idempotent-ingest"
+    ]
   }
 }

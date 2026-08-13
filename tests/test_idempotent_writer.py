@@ -3,8 +3,8 @@ Validates the core claim of the project: replaying the same batch_id N times
 never produces more rows than a single write, and target row counts stay
 correct even under repeated MERGE re-application.
 """
+
 import shutil
-from pathlib import Path
 
 import pytest
 
@@ -35,6 +35,7 @@ def _sample_df(
 ):
     rows = [
         {
+            "event_id": f"{batch_id}-event-{i + start_offset}",
             "batch_id": batch_id,
             "device_id": f"device-{i % 10:03d}",
             "event_timestamp": (
@@ -53,12 +54,18 @@ def _sample_df(
 def test_single_write_lands_all_rows(spark, config):
     writer = IdempotentWriter(spark, config)
     df = _sample_df(spark, "batch-1", n=50)
+
     result = writer.write_batch(df, "batch-1")
 
     assert result.skipped is False
     assert result.rows_merged == 50
 
-    target = spark.read.format("delta").load(str(config.target_table_path))
+    target = (
+        spark.read
+        .format("delta")
+        .load(str(config.target_table_path))
+    )
+
     assert target.count() == 50
 
 
@@ -67,26 +74,54 @@ def test_replayed_batch_is_skipped_not_duplicated(spark, config):
     df = _sample_df(spark, "batch-2", n=50)
 
     writer.write_batch(df, "batch-2")
-    result_replay = writer.write_batch(df, "batch-2")  # exact replay
+
+    result_replay = writer.write_batch(
+        df,
+        "batch-2",
+    )
 
     assert result_replay.skipped is True
-    target = spark.read.format("delta").load(str(config.target_table_path))
-    assert target.count() == 50  # not 100
+
+    target = (
+        spark.read
+        .format("delta")
+        .load(str(config.target_table_path))
+    )
+
+    assert target.count() == 50
 
 
-def test_100_replay_retries_produce_zero_duplicates(spark, config):
+def test_100_replay_retries_produce_zero_duplicates(
+    spark,
+    config,
+):
     writer = IdempotentWriter(spark, config)
     df = _sample_df(spark, "batch-3", n=20)
 
-    writer.write_batch(df, "batch-3")
-    for _ in range(100):
-        writer.write_batch(df, "batch-3")
+    writer.write_batch(
+        df,
+        "batch-3",
+    )
 
-    target = spark.read.format("delta").load(str(config.target_table_path))
+    for _ in range(100):
+        writer.write_batch(
+            df,
+            "batch-3",
+        )
+
+    target = (
+        spark.read
+        .format("delta")
+        .load(str(config.target_table_path))
+    )
+
     assert target.count() == 20
 
 
-def test_different_batches_accumulate_correctly(spark, config):
+def test_different_batches_accumulate_correctly(
+    spark,
+    config,
+):
     writer = IdempotentWriter(spark, config)
 
     writer.write_batch(
